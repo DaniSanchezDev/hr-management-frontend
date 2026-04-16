@@ -1,0 +1,141 @@
+<div class="clocking-list-container">
+  <mat-toolbar class="page-toolbar mat-elevation-z4">
+    <mat-toolbar-row>
+      <button mat-icon-button (click)="goBack()" class="back-button">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <div class="toolbar-title">
+        <h1>Gestión de Fichajes</h1>
+        <span class="subtitle">Registra tus entradas y salidas</span>
+      </div>
+    </mat-toolbar-row>
+  </mat-toolbar>
+
+  <div class="content-wrapper">
+    <div class="actions-section mat-elevation-z2" *ngIf="!isManager">
+      <div class="actions-header">
+        <mat-icon>touch_app</mat-icon>
+        <span>Registrar Fichaje</span>
+      </div>
+      <div class="action-buttons">
+        <button 
+          mat-raised-button 
+          color="primary"
+          (click)="registerClocking(ClockingType.IN)"
+          class="clocking-button"
+        >
+          <mat-icon>login</mat-icon>
+          Entrada (IN)
+        </button>
+        <button 
+          mat-raised-button 
+          color="accent"
+          (click)="registerClocking(ClockingType.OUT)"
+          class="clocking-button"
+        >
+          <mat-icon>logout</mat-icon>
+          Salida (OUT)
+        </button>
+      </div>
+
+      <!-- Mensajes de éxito y error -->
+      <div class="success-message" *ngIf="successMessage">
+        <mat-icon>check_circle</mat-icon>
+        <span>{{ successMessage }}</span>
+      </div>
+
+      <div class="error-message" *ngIf="errorMessage">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ errorMessage }}</span>
+      </div>
+    </div>
+
+    <!-- Resumen diario (solo para USER) -->
+    <div class="summary-section mat-elevation-z2" *ngIf="!isManager">
+      <div class="summary-header">
+        <mat-icon>schedule</mat-icon>
+        <span>Resumen del Día</span>
+      </div>
+      <div class="summary-content" *ngIf="!loadingSummary && dailySummary">
+        <div class="summary-item">
+          <span class="summary-label">Fecha:</span>
+          <span class="summary-value">{{ selectedDate | date:'dd/MM/yyyy' }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Primera Entrada:</span>
+          <span class="summary-value">{{ dailySummary.clockIn ? (dailySummary.clockIn | date:'HH:mm') : '-' }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Última Salida:</span>
+          <span class="summary-value">{{ dailySummary.clockOut ? (dailySummary.clockOut | date:'HH:mm') : '-' }}</span>
+        </div>
+        <div class="summary-item highlight">
+          <span class="summary-label">Horas Trabajadas:</span>
+          <span class="summary-value">{{ getWorkedHours() }}</span>
+        </div>
+      </div>
+      <div class="summary-loading" *ngIf="loadingSummary">
+        <mat-spinner diameter="30"></mat-spinner>
+      </div>
+      <div class="summary-empty" *ngIf="!loadingSummary && !dailySummary">
+        <span>No hay fichajes para hoy</span>
+      </div>
+    </div>
+
+    <div class="loading-container" *ngIf="isLoading">
+      <mat-spinner></mat-spinner>
+    </div>
+
+    <div class="table-container mat-elevation-z2" *ngIf="!isLoading">
+      <table mat-table [dataSource]="clockings">
+        
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>ID</th>
+          <td mat-cell *matCellDef="let clocking">{{ clocking.id }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="employeeName">
+          <th mat-header-cell *matHeaderCellDef>Empleado</th>
+          <td mat-cell *matCellDef="let clocking">{{ clocking.employeeName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="type">
+          <th mat-header-cell *matHeaderCellDef>Tipo</th>
+          <td mat-cell *matCellDef="let clocking">
+            <mat-chip 
+              [class.type-in]="clocking.type === ClockingType.IN"
+              [class.type-out]="clocking.type === ClockingType.OUT"
+            >
+              <mat-icon>{{ clocking.type === ClockingType.IN ? 'login' : 'logout' }}</mat-icon>
+              {{ clocking.type === ClockingType.IN ? 'Entrada' : 'Salida' }}
+            </mat-chip>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="timestamp">
+          <th mat-header-cell *matHeaderCellDef>Fecha y Hora</th>
+          <td mat-cell *matCellDef="let clocking">{{ clocking.timestamp | date:'dd/MM/yyyy HH:mm:ss' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell" [attr.colspan]="displayedColumns.length">
+            No hay fichajes para mostrar
+          </td>
+        </tr>
+      </table>
+
+      <mat-paginator 
+        [length]="totalElements"
+        [pageSize]="pageSize"
+        [pageIndex]="currentPage"
+        [pageSizeOptions]="[5, 10, 25, 50]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      >
+      </mat-paginator>
+    </div>
+  </div>
+</div>
